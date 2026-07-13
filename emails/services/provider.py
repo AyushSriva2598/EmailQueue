@@ -1,33 +1,42 @@
-# emails/services/providers.py
-
+# emails/services/provider.py
 import sendgrid
-from sendgrid.helpers.mail import Mail
-from python_http_client.exceptions import HTTPError
+from sendgrid.helpers.mail import Mail, MailSettings, SandBoxMode
 from django.conf import settings
-
-class TransientSendError(Exception):
-    """Retryable: timeouts, 5xx from provider, network errors, rate limit responses."""
-    pass    
+import os
 
 
-class PermanentSendError(Exception):
-    """Not retryable: invalid recipient, malformed address, provider rejected content."""
-    pass
+class ProviderSendError(Exception):
+    def __init__(self, message, status_code=None):
+        # BLANK 1
+        super().__init__(message)
+        self.status_code = status_code
 
 
 def send_via_provider(recipient, subject, body):
-    """
-    Sends the email via the configured provider (SendGrid/SES).
-    Raises TransientSendError or PermanentSendError — never lets a
-    provider-specific exception leak out, so callers only ever
-    handle these two.
-    """
-    # BLANK 1
+    # BLANK 2
+    sg = sendgrid.SendGridAPIClient(api_key=settings.SENDGRID_API_KEY)
+
+    # BLANK 3
+    message = Mail(
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        to_emails=recipient,
+        subject=subject,
+        plain_text_content=body,
+    )
+
+    message.mail_settings = MailSettings(
+        sandbox_mode=SandBoxMode(enable=os.environ.get("EMAIL_SANDBOX_MODE") == "True")
+    )
+
+    # BLANK 4
     try:
-        client.send(to=recipient, subject=subject, body=body)  # your SDK call
-    except sendgrid.exceptions.BadRequestsError as e:
-        # BLANK 2
-        raise PermanentSendError(str(e)) from e
-    except (sendgrid.exceptions.TimeoutError, sendgrid.exceptions.ServerError) as e:
-        # BLANK 3
-        raise TransientSendError(str(e)) from e
+        response = sg.send(message)
+    except Exception as e:
+        raise ProviderSendError(str(e), status_code=getattr(e, "status_code", None))
+
+    # BLANK 5
+    if not (200 <= response.status_code < 300):
+        raise ProviderSendError(
+            f"SendGrid returned {response.status_code}: {response.body}",
+            status_code=response.status_code,
+        )

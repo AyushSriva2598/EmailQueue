@@ -4,12 +4,41 @@ from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.exceptions import NotFound
 from django.utils import timezone
+from datetime import timedelta
 
 from .models import EmailJob
 from emails.serializers import EmailJobCreateSerializer, EmailJobSerializer
 from emails.services.idempotency import get_or_create_email_job
+from emails.worker.reaper import STUCK_THRESHOLD_SECONDS
 
 # Create your views here.
+class StatsView(APIView):
+    def get(self, request):
+        # BLANK 1
+        pending = EmailJob.objects.filter(status=EmailJob.Status.PENDING).count()
+        processing = EmailJob.objects.filter(status=EmailJob.Status.PROCESSING).count()
+        sent = EmailJob.objects.filter(status=EmailJob.Status.SENT).count()
+        dead_letter = EmailJob.objects.filter(status=EmailJob.Status.DEAD_LETTER).count()
+
+        # BLANK 2
+        stuck_cutoff = timezone.now() - timedelta(seconds=STUCK_THRESHOLD_SECONDS)
+        stuck_processing = EmailJob.objects.filter(
+            status=EmailJob.Status.PROCESSING,
+            updated_at__lt=stuck_cutoff,
+        ).count()
+
+        return Response({
+            "pending": pending,
+            "processing": processing,
+            "sent": sent,
+            "dead_letter": dead_letter,
+            "stuck_processing": stuck_processing,
+            "checked_at": timezone.now(),
+        })
+
+
+
+
 class DeadLetterListView(APIView):
     def get(self, request):
         jobs= EmailJob.objects.filter(status=EmailJob.Status.DEAD_LETTER).order_by("-updated_at")

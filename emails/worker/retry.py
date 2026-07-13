@@ -23,7 +23,7 @@ def mark_for_retry(job, error_message):
 
     job.last_error = error_message
 
-    if job.attempts >= job.max_attemtps:
+    if job.attempts >= job.max_attempts:
         job.status = EmailJob.Status.DEAD_LETTER
     else:
         job.status= EmailJob.Status.PENDING

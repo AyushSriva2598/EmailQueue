@@ -18,16 +18,22 @@ def run_worker_loop(poll_interval=1, claim_limit=10, reap_interval=30):
 
     last_reap = time.time()
     
-    
+    print("Worker started, polling...")
     # BLANK 5
 
 
     while not shutdown_state["should_stop"]:
         if time.time() - last_reap >= reap_interval:
-            reap_stuck_jobs()
+            reaped=reap_stuck_jobs()
+            if reaped > 0:
+                print(f"Reaper recovered {reaped} stuck job(s)")
             last_reap = time.time()
         
         jobs = claimed_pending_jobs(limit=claim_limit)
+
+        if jobs:
+            print(f"Claimed {len(jobs)} job(s)")
+
 
         for job in jobs:
 
@@ -40,7 +46,12 @@ def run_worker_loop(poll_interval=1, claim_limit=10, reap_interval=30):
                 job.save(update_fields=["status", "next_attempt_at"])
                 continue
 
-            process_job(job)
+            try:
+                process_job(job)
+                job.refresh_from_db()
+                print(f"Job {job.id}: {job.status}")
+            except Exception as e:
+                print(f"Job {job.id} crashed unexpectedly: {e}")
 
         time.sleep(poll_interval)
     print("Shutdown signal received, worker exiting cleanly.")
