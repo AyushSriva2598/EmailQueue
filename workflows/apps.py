@@ -2,4 +2,8 @@ from django.apps import AppConfig
 
 
 class WorkflowsConfig(AppConfig):
-    name = 'workflows'
+    default_auto_field = "django.db.models.BigAutoField"
+    name = "workflows"
+
+    def ready(self):
+        import workflows.signals  # noqa: F401 — registers the signal handler

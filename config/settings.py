@@ -42,7 +42,8 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     "emails",
-    'workflows'
+    "workflows.apps.WorkflowsConfig",
+    'dashboard'
 ]
 
 MIDDLEWARE = [

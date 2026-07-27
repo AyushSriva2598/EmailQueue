@@ -1,6 +1,10 @@
 from rest_framework import serializers
 from .models import Workflow
 
+class EmailTaskParamsSerializer(serializers.Serializer):
+    to = serializers.EmailField()
+    subject = serializers.CharField(max_length=255)
+    body = serializers.CharField()
 
 class WorkflowStepInputSerializer(serializers.Serializer):
     step_key = serializers.CharField(max_length=255)
@@ -11,6 +15,15 @@ class WorkflowStepInputSerializer(serializers.Serializer):
 
     task_type = serializers.CharField()
     params = serializers.DictField(required=False, default=dict)
+
+    def validate(self, data):
+        task_type = data["task_type"]
+        params = data.get("params", {})
+
+        if task_type == "send_email":
+            EmailTaskParamsSerializer(data=params).is_valid(raise_exception=True)
+
+        return data
 
 
 class WorkflowSubmitSerializer(serializers.Serializer):

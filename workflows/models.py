@@ -41,7 +41,8 @@ class WorkflowStep(models.Model):
     ]
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending")
 
-    email_job = models.ForeignKey(
+    
+    email_job = models.OneToOneField(
         EmailJob, null=True, blank=True, on_delete=models.SET_NULL, related_name="workflow_step"
     )
 

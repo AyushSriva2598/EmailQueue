@@ -1,0 +1,26 @@
+<!-- dashboard/templates/dashboard/workflow_detail.html — SOLUTION -->
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+    <title>{{ workflow.name }}</title>
+    <style>
+        body { font-family: sans-serif; margin: 2rem; }
+        #dag-container { border: 1px solid #ddd; padding: 1rem; margin-top: 1rem; min-height: 300px; }
+    </style>
+</head>
+<body>
+    <h1>{{ workflow.name }}</h1>
+    <p>Status: {{ workflow.status }}</p>
+
+    <div id="dag-container"></div>
+
+    {{ steps_json|json_script:"dag-data" }}
+
+    <script src="{% static 'dashboard/dag_graph.js' %}"></script>
+    <script>
+        const stepsData = JSON.parse(document.getElementById('dag-data').textContent);
+        renderDAG(stepsData, document.getElementById('dag-container'));
+    </script>
+</body>
+</html>

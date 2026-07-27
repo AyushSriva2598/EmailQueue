@@ -1,0 +1,83 @@
+<!-- dashboard/templates/dashboard/overview.html — SOLUTION -->
+{% load static %}
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Dashboard</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            margin: 2rem;
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin-bottom: 2rem;
+        }
+
+        th,
+        td {
+            text-align: left;
+            padding: 8px 12px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .status-pending {
+            color: #999;
+        }
+
+        .status-running {
+            color: #0066cc;
+        }
+
+        .status-completed {
+            color: #009900;
+        }
+
+        .status-failed {
+            color: #cc0000;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Queue Overview</h1>
+
+    <h2>Email Queue Depth</h2>
+    <table>
+        <tr>
+            <th>Status</th>
+            <th>Count</th>
+        </tr>
+        {% for row in queue_depth %}
+        <tr>
+            <td>{{ row.status }}</td>
+            <td>{{ row.count }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+
+    <h2>Recent Workflows</h2>
+    <table>
+        <tr>
+            <th>Name</th>
+            <th>Status</th>
+            <th>Created</th>
+            <th></th>
+        </tr>
+        {% for wf in recent_workflows %}
+        <tr>
+            <td>{{ wf.name }}</td>
+            <td class="status-{{ wf.status }}">{{ wf.status }}</td>
+            <td>{{ wf.created_at }}</td>
+            <td>
+                <a href="{% url 'workflow_detail' wf.id %}">View DAG</a>
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+</body>
+
+</html>
